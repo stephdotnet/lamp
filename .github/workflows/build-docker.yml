@@ -15,3 +15,19 @@ jobs:
 
       - name: Build Docker Compose
         run: docker compose build
+
+  # `docker compose build` ne construit que les images par defaut (bin/php82,
+  # bin/mysql8) : les variantes, publiees par publish-images.yml au merge, sont
+  # construites ici pour qu'un Dockerfile casse se voie avant.
+  build-variants:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [php82-fpm, php84, php84-fpm]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build ${{ matrix.image }}
+        run: docker build ./bin/${{ matrix.image }}
