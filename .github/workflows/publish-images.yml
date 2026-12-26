@@ -11,8 +11,11 @@ jobs:
   build-and-push-image:
 
     strategy:
+      # Une image qui echoue n'annule pas la publication des autres (un correctif
+      # de securite 8.2 ne doit pas attendre un souci de build 8.4)
+      fail-fast: false
       matrix:
-        image: [mysql8, php82, php82-fpm]
+        image: [mysql8, php82, php82-fpm, php84, php84-fpm]
 
     runs-on: ubuntu-latest
     permissions:

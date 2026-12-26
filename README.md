@@ -1,7 +1,7 @@
 This project stands as basic docker lamp that fit my needs. Its purpose is to be production ready (for small projects)
 
 It's shipped with
-- Php8.2 / Apache
+- Php8.2 / Apache (PHP 8.4 images available, see [PHP 8.4](#php-84))
 - Mysql8
 - Redis
 - Node
@@ -359,3 +359,38 @@ land in `docker logs <project>-webserver` instead of the Apache error log.
 **Rolling back**: comment the two lines again and `docker compose up -d
 webserver`. The previous image is still there as long as nobody ran
 `docker image prune -a` in between.
+
+## PHP 8.4
+
+PHP 8.2 gets no security fixes after 2026-12-31, and some applications need
+PHP >= 8.3. Each `webserver` variant has a PHP 8.4 twin, with the same
+extensions:
+
+| | PHP 8.2 (default) | PHP 8.4 |
+|---|---|---|
+| mod_php + prefork | `bin/php82` | `bin/php84` |
+| PHP-FPM + event | `bin/php82-fpm` | `bin/php84-fpm` |
+
+The CI publishes all four on every push to `main`, as
+`ghcr.io/stephdotnet/<dir>:latest` and `ghcr.io/stephdotnet/<dir>:sha-<commit>`
+(short lamp commit). The twins differ only by their `FROM` and two extension
+pins whose 8.2 versions break on 8.4: redis 6.3.0 instead of 5.3.3, imagick
+3.8.1 instead of a 2022 commit. A change to one Dockerfile goes into its twin
+too, PHP security bumps included.
+
+Nothing switches by default: the `webserver` service stays on PHP 8.2. Two ways
+to use 8.4:
+
+- **An application's own containers** (queue, scheduler, Reverb), declared in
+  its compose file: pin the image of a given lamp commit rather than `latest`,
+  e.g. `image: ghcr.io/stephdotnet/php84:sha-1234567`.
+- **The `webserver` itself**: point `WEBSERVER_BUILD` and `WEBSERVER_IMAGE` at
+  the 8.4 directory and image (commented examples in `.env.example`), then
+  follow "Switching" above. This moves every site served by the webserver to
+  8.4 at once: check each of them on 8.4 first.
+
+The tuning files mounted by `docker-compose.yml` (`mpm_prefork.conf`,
+`mpm_event.conf`, `pool.conf`) stay those of `bin/php82` and `bin/php82-fpm`
+whatever the PHP version, as does `php.ini`: none of them is tied to a PHP
+version. `bin/php84-fpm` holds identical copies of the `bin/php82-fpm` files
+only because a Docker build context cannot read outside its directory.
